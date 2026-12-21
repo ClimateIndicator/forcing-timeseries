@@ -11,7 +11,7 @@ data/mls
 data/slcf_emissions/cams/*.nc
 data/slcf_emissions/ceds/v20250311
 data/slcf_emissions/merra
-data/era5
+data/ERA5
 data/slcf_emissions/gfed/
 data/solar
 
