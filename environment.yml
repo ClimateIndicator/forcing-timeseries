@@ -3,6 +3,7 @@ channels:
   - conda-forge
   - chrisroadmap
 dependencies:
+  - cdsapi
   - climateforcing>=0.3.0
   - h5py
   - fair==2.2.2
