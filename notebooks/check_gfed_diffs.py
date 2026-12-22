@@ -15,17 +15,6 @@
 # %% [markdown]
 # # Download and process biomass burning emissions
 #
-# New for 2025: The GFED data is now on an FTP server and can't be directly downloaded over HTTP. Therefore, use an SFTP client and log in thus:
-#
-# https://www.globalfiredata.org/ancill/GFED5_SFTP_info.txt
-#
-# GFED4.1s is still available at this location and we will use it.
-#
-# However, we note that some of the files (2015, 2017, 2018, 2019) are different to the versions previously released at https://www.geo.vu.nl/~gwerf/GFED/GFED4/. 
-#
-# Furthermore, 2017 is corrupted.
-#
-# For now, we will use the HTTPS versions up to 2023, and SFTP versions for 2024 and 2025.
 
 # %%
 import os

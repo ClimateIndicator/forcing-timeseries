@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.17.0
+#       jupytext_version: 1.19.8
 #   kernelspec:
 #     display_name: Python 3 (ipykernel)
 #     language: python
@@ -63,7 +63,7 @@ gfed41s_df = pd.read_csv('../output/gfed4.1s.csv', index_col=0)
 gfed41s_df
 
 # %%
-cams_df = pd.read_csv('../output/cams_2000-2025.csv', index_col=0)
+cams_df = pd.read_csv('../output/cams.csv', index_col=0)
 cams_df
 
 # %%
