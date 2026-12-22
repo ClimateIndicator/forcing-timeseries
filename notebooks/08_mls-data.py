@@ -197,6 +197,9 @@ for year in range(2004, 2026):
     nc.close()
 
 # %%
+print(lat_bnds)
+
+# %%
 # data_2024 = np.ma.masked_all((366, 38, 72, 45)) * np.nan
 # for day in range(1, 367):
 #     if day in [127, 366]:

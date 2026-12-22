@@ -62,11 +62,11 @@ for iy, year in enumerate(range(first_year, last_year + 1)):
         sw_file = f'{results_dir}/sw/{year:4d}{month}.nflx'
         if os.path.exists(lw_file) and os.path.exists(sw_file):
             nc = Dataset(lw_file)
-            flx = nc.variables['nflx'][tpl, ...]
+            flx = nc.variables['nflx'][:][tpl, np.arange(len(tpl)), :]  # level tpl[k] at latitude k -> (lat, lon)
             nc.close()
             lw_control[iy * 12 + im] = global_mean(flx, lat, axis=0)
             nc = Dataset(sw_file)
-            flx = nc.variables['nflx'][tpl, ...]
+            flx = nc.variables['nflx'][:][tpl, np.arange(len(tpl)), :]  # level tpl[k] at latitude k -> (lat, lon)
             nc.close()
             sw_control[iy * 12 + im] = global_mean(flx, lat, axis=0)
 

@@ -26,7 +26,7 @@
 # jupyter lab
 # ```
 #
-# so that `$RAD_DIR` is set. The calculation runs many solver calls in series and takes a long time.
+# so that `$RAD_DIR` is set. The calculation runs many solver calls in series and takes a long time. Running the settings cell **deletes any existing `results` folder** so that old and new runs cannot be mixed. SOCRATES's own output goes to `../output/socrates_work/socrates.log`; progress is shown with a progress bar.
 
 # %%
 import sys
@@ -46,6 +46,8 @@ import numpy as np
 from netCDF4 import Dataset
 import warnings
 import subprocess
+import shutil
+from tqdm.auto import tqdm
 from scipy.interpolate import interp1d
 import cftime
 from climateforcing.solar.solar_position import modified_julian_date, cos_mean_solar_zenith_angle
@@ -66,9 +68,16 @@ ZENITH_FILE = os.path.abspath('../data/socrates/zenith2022.nc')
 
 # SOCRATES writes to relative directories (es, base_q, results), so work in a scratch directory
 WORK_DIR = os.path.abspath('../output/socrates_work')
+
+# delete any previous results first, so that old and new runs can never be mixed
+# (es and base_q are rewritten for every month, so are not cleared)
+shutil.rmtree(os.path.join(WORK_DIR, 'results'), ignore_errors=True)
+
 for sub in ['es', 'base_q', 'results']:
     os.makedirs(os.path.join(WORK_DIR, sub), exist_ok=True)
 os.chdir(WORK_DIR)
+LOG_FILE = os.path.join(WORK_DIR, 'socrates.log')
+open(LOG_FILE, 'w').close()  # start a fresh log
 
 # %%
 def load_era5(filename, var):
@@ -76,7 +85,9 @@ def load_era5(filename, var):
 
     Files from the current CDS carry a string-valued 'expver' auxiliary
     coordinate, which iris cannot slice, so it is removed on load. Pressure
-    levels are also put in increasing order (top of atmosphere first).
+    levels are also put in increasing order (top of atmosphere first), and
+    latitudes are put in increasing order (south to north) to match the MLS
+    water vapour and the zenith angle file.
     """
     cube = iris.load_cube(os.path.join(ERA5_DIR, filename), var)
     if cube.coords('expver'):
@@ -89,6 +100,13 @@ def load_era5(filename, var):
             index = [slice(None)] * cube.ndim
             index[dim] = slice(None, None, -1)
             cube = cube[tuple(index)]
+    # CDS files list latitudes north to south (88 -> -88); the MLS file and the
+    # zenith/insolation file are south to north.
+    dim, = cube.coord_dims('latitude')
+    if cube.coord('latitude').points[0] > cube.coord('latitude').points[-1]:
+        index = [slice(None)] * cube.ndim
+        index[dim] = slice(None, None, -1)
+        cube = cube[tuple(index)]
     return cube
 
 # %%
@@ -295,7 +313,9 @@ def run_es_cmd(cmd):
     f = open('script.sh', 'w')
     f.write(cmd)
     f.close()
-    process = subprocess.call(['bash', 'script.sh'])
+    # SOCRATES is very verbose: send its output to a log file rather than the screen
+    with open(LOG_FILE, 'a') as log:
+        subprocess.call(['bash', 'script.sh'], stdout=log, stderr=subprocess.STDOUT)
     return
 
 # %%
@@ -371,16 +391,46 @@ make_climatology()
 # %%
 mls_nc = Dataset(MLS_FILE)
 h2o_mmr = mls_nc.variables["h2o_mmr"][:]
+mls_lat = mls_nc.variables["lat"][:]
+mls_lon = mls_nc.variables["lon"][:]
 mls_nc.close()
 
 # %%
+def regrid_lon(data, lon_in, lon_out):
+    """Linear (periodic) interpolation along the last axis from lon_in to lon_out."""
+    lon_in = np.asarray(lon_in) % 360
+    order = np.argsort(lon_in)
+    x = lon_in[order]
+    d = data[..., order]
+    x_ext = np.concatenate(([x[-1] - 360], x, [x[0] + 360]))
+    d_ext = np.ma.concatenate((d[..., -1:], d, d[..., :1]), axis=-1)
+    target = np.asarray(lon_out) % 360
+    idx = np.clip(np.searchsorted(x_ext, target, side='right') - 1, 0, len(x_ext) - 2)
+    w = (target - x_ext[idx]) / (x_ext[idx + 1] - x_ext[idx])
+    return d_ext[..., idx] * (1 - w) + d_ext[..., idx + 1] * w
+
+# %%
+# MLS is on cell centres at -177.5 ... 177.5 degrees longitude, south to north; the ERA5 files
+# are on 0, 5, ... 355 degrees longitude (and now south to north too, via load_era5).
+# Check the latitudes agree and move MLS onto the ERA5 longitudes.
+nc_in = Dataset('base_q/jan.q')
+era5_lat = nc_in.variables['lat'][:]
+era5_lon = nc_in.variables['lon'][:]
+nc_in.close()
+assert np.allclose(mls_lat, era5_lat), 'MLS and ERA5 latitudes differ'
+h2o_mmr = regrid_lon(h2o_mmr, mls_lon, era5_lon)
+
+# %%
 expt='indicators'
+pbar = tqdm(total=22*12, desc='SOCRATES (months)')
 for year in range(2004, 2026):
     for it, month in enumerate(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']):
+        pbar.set_postfix_str(f'{year} {month}')
 
         im = it + 12*(year-2004)
         if np.ma.count(h2o_mmr[im, ...]) == 0:
-            print(f'{month} {year} is all NaN in the MLS data; skipping')
+            # all NaN in the MLS data: skip
+            pbar.update(1)
             continue
 
         nc_in = Dataset('base_q/%s.q' % month)
@@ -445,7 +495,6 @@ for year in range(2004, 2026):
                 zen[:,izen:izen+1] * np.ones((ny, nx)),
             )
             script = make_es_cmd(year,month,expt,'sw',izen)
-            print(month, 'sw', izen)
             run_es_cmd(script)
         outfiles = 'results/%s/sw/%4d%s' % (expt, year, month)
         gauss_wgt(outfiles, lit, weight)
@@ -461,5 +510,7 @@ for year in range(2004, 2026):
         )
         script = make_es_cmd(year,month,expt,'lw')
         run_es_cmd(script)
+        pbar.update(1)
+pbar.close()
 
 # %%
