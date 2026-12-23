@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.17.0
+#       jupytext_version: 1.19.8
 #   kernelspec:
 #     display_name: Python 3 (ipykernel)
 #     language: python
@@ -15,15 +15,16 @@
 # %% [markdown]
 # # Update IPCC AR6 ERF timeseries
 #
-# - PMIP4
-# - CMIP7 from EGSF
-# - TSI-CDR: https://www.ncei.noaa.gov/data/total-solar-irradiance/access/
+# - PMIP4 (SATIRE-M, 14C-based reconstruction with solar cycle). This cannot be downloaded by the code. Go to https://pmip4.lsce.ipsl.fr/doku.php/data:solar_satire, follow the data download link (a shared folder), and download `SSI_14C_cycle_yearly_cmip_v20160613_fc.nc` (283 MB; MD5 `af4d1c36647f094b38fd6d9bc8e6617b`). Put this in `../data/solar/pmip4/`. Check the download with `md5 SSI_14C_cycle_yearly_cmip_v20160613_fc.nc` (macOS) or `md5sum` (Linux).
+# - CMIP7 (input4MIPs, SOLARIS-HEPPA-CMIP-4-6, v20250219): downloaded automatically (33 MB) to `../data/solar/cmip7/`
+# - TSI-CDR: download the yearly file from https://www.ncei.noaa.gov/data/total-solar-irradiance/access/yearly/ and put it in data/solar/tsi_cdr/
 
 # %%
 import matplotlib.pyplot as pl
 import numpy as np
 import pandas as pd
 from netCDF4 import Dataset
+from pooch import retrieve
 
 # %% [markdown]
 # ### Solar radiation
@@ -76,7 +77,16 @@ for i, idx in enumerate(idx_yearstart):
 solar_df.loc[1845:1855]
 
 # %%
-nc = Dataset('../data/solar/cmip7/multiple_input4MIPs_solar_CMIP_SOLARIS-HEPPA-CMIP-4-6_gn_185001-202312.nc')
+# CMIP7 solar forcing from input4MIPs (ESGF node esgf-node.ornl.gov); if that node goes offline, search
+# for source_id SOLARIS-HEPPA-CMIP-4-6, frequency mon at https://aims2.llnl.gov/search
+cmip7_file = retrieve(
+    'https://esgf-node.ornl.gov/thredds/fileServer/user_pub_work/input4MIPs/CMIP7/CMIP/SOLARIS-HEPPA/SOLARIS-HEPPA-CMIP-4-6/atmos/mon/multiple/gn/v20250219/multiple_input4MIPs_solar_CMIP_SOLARIS-HEPPA-CMIP-4-6_gn_185001-202312.nc',
+    known_hash='sha256:536498e442ed4c279ce91eeecabf1908a25142b3dc9a2d0825eb1121886b4581',
+    path='../data/solar/cmip7',
+    fname='multiple_input4MIPs_solar_CMIP_SOLARIS-HEPPA-CMIP-4-6_gn_185001-202312.nc',
+    progressbar=True,
+)
+nc = Dataset(cmip7_file)
 cmip7_tsi = nc.variables['tsi'][:]
 cmip7_monthlengths = (nc.variables["time_bnds"][:, 1] - nc.variables["time_bnds"][:, 0])
 #monthlengths = (cmip6.time_bnds[:, 1] - cmip6.time_bnds[:, 0]).astype('timedelta64[D]') / np.timedelta64(1, 'D')
@@ -96,7 +106,6 @@ solar_df
 # %%
 # get annual data from here too!
 
-#nc = Dataset('../data/solar/tsi_cdr/tsi_v03r00_monthly_s187501_e187512_c20240831.nc')
 nc = Dataset('../data/solar/tsi_cdr/tsi_v03r00_yearly_s1610_e2025_c20260305.nc')
 cdr_tsi_yearly = nc.variables['TSI'][:]
 nc.close()

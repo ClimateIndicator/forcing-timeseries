@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.17.0
+#       jupytext_version: 1.19.8
 #   kernelspec:
 #     display_name: Python 3 (ipykernel)
 #     language: python
@@ -17,7 +17,7 @@
 #
 # We will use this as estimate for Hunga Tonga positive forcing.
 #
-# To obtain the data, go to https://search.earthdata.nasa.gov/search?q=MLS%20H2O&fi=MLS&fl=3%2B-%2BGridded%2BObservations. Select the MLS/Aura Level 3 Monthly Binned Water Vapor (H2O) Mixing Ratio on Assorted Grids V005 (ML3MBH2O). Download this data to ../data/mls.
+# To obtain the data, go to https://search.earthdata.nasa.gov/search?q=MLS%20H2O&fi=MLS&fl=3%2B-%2BGridded%2BObservations. Select the MLS/Aura Level 3 Monthly Binned Water Vapor (H2O) Mixing Ratio on Assorted Grids V005 (ML3MBH2O). Download this data to `data/mls` from the repo root.
 #
 # In 2026, the monthly data files for 2024 are now available and can be used for evaluating HTHH (unlike this time last year where we had to do daily)
 #
@@ -195,6 +195,9 @@ for year in range(2004, 2026):
     lat_bnds = nc.groups['H2O PressureGrid'].variables['lat_bnds'][:]
     lon_bnds = nc.groups['H2O PressureGrid'].variables['lon_bnds'][:]
     nc.close()
+
+# %%
+print(lat_bnds)
 
 # %%
 # data_2024 = np.ma.masked_all((366, 38, 72, 45)) * np.nan
