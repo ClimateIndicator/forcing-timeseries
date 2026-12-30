@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.17.0
+#       jupytext_version: 1.19.8
 #   kernelspec:
 #     display_name: Python 3 (ipykernel)
 #     language: python
@@ -21,13 +21,13 @@
 # - ues GloSSAC v2.2.3 until the end of 2024
 # - Extend forwards to 2025 past the end of GlossAC using sAOD from OMPS LP, following the use of this dataset in https://www.nature.com/articles/s43247-022-00580-w#Sec11
 #
-# This notebook requires large datasets that need registration to obtain so cannot be downloaded by the code:
+# The CMIP7 stratospheric aerosol dataset (input4MIPs UOEXETER-CMIP-2-2-1) is downloaded automatically (2.7 GB). The following datasets need registration to obtain so cannot be downloaded by the code:
 #
 # - Download data from: https://download.pangaea.de/dataset/928646/files/HolVol_SAOD_-9500_1900_v1.0.nc Put this in '../data/volcanic_aod/HolVol_SAOD_-9500_1900_v1.0.nc'
-# - Download data from: https://asdc.larc.nasa.gov/project/GloSSAC/GloSSAC_2.23. Click "Get Dataset". Put this in '../data/volcanic_aod/GloSSAC_V2.23.nc'
+# - Download data from: https://www.earthdata.nasa.gov/data/catalog/larc-cloud-glossac-2.23. Click "Get Dataset". Put this in '../data/volcanic_aod/GloSSAC_V2.23.nc'
 # - Download data from: https://omps.gesdisc.eosdis.nasa.gov/data/SNPP_OMPS_Level3/OMPS_NPP_LP_L3_AER_MONTHLY.1.1/. Obtain every *.h5 file in every annual sub-directory from 2013 to 2025. Put these files in '../data/volcanic_aod/SNPP_OMPS_Level3/ . **Note: following both the non-updating of the v1.0 retrieval and the personal communication from Ghassan Taha, we now use v1.1**
 #
-# In addition, we require estimates of the stratospheric water vapour injection from Hunga Tonga. The MLS data is processed in notebook 09, taken and run in the offline radiative transfer code, and implemented back here.
+# In addition, we require estimates of the stratospheric water vapour injection from Hunga Tonga. The MLS data is processed in notebook 08, run through the offline radiative transfer code SOCRATES in notebooks 09-11, and implemented back here.
 #
 # For bonus points we should consider stratospheric water vapour in historical eruptions, though this is not easy to get.
 
@@ -43,7 +43,7 @@ import scipy.stats
 import h5py
 
 # %%
-df_stwv = pd.read_csv('../data/volcanic_stwv/indicators_stwv_irf_hansen_tp.csv', index_col=0)
+df_stwv = pd.read_csv('../output/indicators_stwv_irf_hansen_tp.csv', index_col=0)
 
 # %%
 pl.rcParams['figure.figsize'] = (10/2.54, 10/2.54)
@@ -101,17 +101,17 @@ for i in range(months_glossac):
     aod_glossac[i] = np.average(data_glossac[i,:,2],weights=weights_glossac)*angstrom
 
 # %%
-# 1750 to 2023 from CMIP7
-# cmip7_file = retrieve(
-#     'https://esgf-data2.llnl.gov/thredds/fileServer/user_pub_work/input4MIPs/CMIP6Plus/CMIP/uoexeter/UOEXETER-CMIP-1-3-0/atmos/mon/ext/gnz/v20250127/ext_input4MIPs_aerosolProperties_CMIP_UOEXETER-CMIP-1-3-0_gnz_175001-202312.nc',
-#     known_hash='d95814c1859a6d5a96bb986e6e4395dfeed2aedd18d256de5ba8f425356c8187',
-#     progressbar=True
-# )
-# cmip6_file = '../data/volcanic_aod/CMIP_1850_2014_extinction_550nm_strat_only_v3.nc'
-cmip7_file = "../data/volcanic_aod/ext_input4MIPs_aerosolProperties_CMIP_UOEXETER-CMIP-2-2-1_gnz_175001-202312.nc"
-
-# if the download was working, you'd get it from here:
-#'https://esgf-data2.llnl.gov/thredds/fileServer/user_pub_work/input4MIPs/CMIP7/CMIP/uoexeter/UOEXETER-CMIP-2-2-1/atmos/mon/ext/gnz/v20250521/ext_input4MIPs_aerosolProperties_CMIP_UOEXETER-CMIP-2-2-1_gnz_175001-202312.nc',
+# 1750 to 2023 from CMIP7 (input4MIPs, UOEXETER-CMIP-2-2-1, v20250521)
+# 2.7 GB: downloaded on first use to ../data/volcanic_aod, then reused (checked against the published SHA256).
+# ESGF node: esgf-node.ornl.gov. If this node goes offline, the same file can be found by searching
+# for source_id UOEXETER-CMIP-2-2-1, variable ext, frequency mon at https://aims2.llnl.gov/search
+cmip7_file = retrieve(
+    'https://esgf-node.ornl.gov/thredds/fileServer/user_pub_work/input4MIPs/CMIP7/CMIP/uoexeter/UOEXETER-CMIP-2-2-1/atmos/mon/ext/gnz/v20250521/ext_input4MIPs_aerosolProperties_CMIP_UOEXETER-CMIP-2-2-1_gnz_175001-202312.nc',
+    known_hash='sha256:2a3980ff420487f94816f53f3fa2b6518bd28104d30ad66d55dd5f24baabc422',
+    path='../data/volcanic_aod',
+    fname='ext_input4MIPs_aerosolProperties_CMIP_UOEXETER-CMIP-2-2-1_gnz_175001-202312.nc',
+    progressbar=True,
+)
 
 # %%
 nc = Dataset(cmip7_file)
@@ -240,18 +240,23 @@ pl.savefig('../plots/volcanic_AOD.png')
 pl.savefig('../plots/volcanic_AOD.pdf')
 
 # %%
+stwv = df_stwv['tropopause_net']
 erf_sulf = -20 * (aod - np.mean(aod[:(11262*12)]))
 erf_h2o = np.zeros_like(erf_sulf)
 
 for im, month in enumerate(range(216, 264)):
-    mod12 = month%12       
-    erf_h2o[-48+im] = (df_stwv.iloc[month]-df_stwv.iloc[mod12:18*12:12].mean())
+    mod12 = month%12
+    # use the column (a scalar per month): selecting a row gives a Series, which cannot be assigned into a float array element
+    erf_h2o[-48+im] = (stwv.iloc[month] - stwv.iloc[mod12:18*12:12].mean())
 
 
 # fill January 2025 as a mean of December 2024 and February 2025, as it is missing
 erf_h2o[-12] = 0.5 * (erf_h2o[-13] + erf_h2o[-11])
 
 erf = erf_sulf + erf_h2o
+
+# %%
+df_stwv.iloc[month]-df_stwv.iloc[mod12:18*12:12].mean()
 
 # %%
 erf_h2o[-48:-36].mean()

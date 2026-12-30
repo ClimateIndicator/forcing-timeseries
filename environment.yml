@@ -3,13 +3,17 @@ channels:
   - conda-forge
   - chrisroadmap
 dependencies:
+  - cdsapi
   - climateforcing>=0.3.0
   - h5py
   - fair==2.2.2
+  - gfortran
   - iris
   - jupyter
   - jupytext
+  - make
   - matplotlib
+  - netcdf-fortran
   - nco
   - netcdf4
   - numpy

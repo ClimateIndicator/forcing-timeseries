@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.17.0
+#       jupytext_version: 1.19.8
 #   kernelspec:
 #     display_name: Python 3 (ipykernel)
 #     language: python
@@ -22,6 +22,42 @@
 # 2025 was provided by Guido.
 #
 # 2025 is the last year in which 4.1s can be produced because MODIS is on its way out (Guido, communication)
+#
+# ## Things you need to do to run this 
+#
+# New for 2025: The GFED data is now on an FTP server and can't be directly downloaded over HTTP. Therefore, use an SFTP client and log in thus:
+#
+# https://www.globalfiredata.org/ancill/GFED5_SFTP_info.txt
+#
+# Locally, create and cd to `data/slcf_emissions/gfed/gfed_4.1s_gwerf` from the repo root. Then log in to the FTP server.
+#
+# ### Mac
+# On Mac, this command works from the Terminal:
+#
+# ```
+# sftp -P 1022 sftp0041-1-r@ftp.prd.dip.wur.nl
+# <and then enter the password shown on the GFED site>
+# ```
+#
+# once logged in to the FTP server, do
+#
+# ```
+# cd GFED4s
+# mget *.hdf5
+# ```
+#
+# and when the transfer is done, `quit` will close the server connection.
+#
+# ### Windows
+# On Windows, (MobaXTerm)[https://mobaxterm.mobatek.net] works very nicely. Use login details above, and you can use the graphical interface to navigate and download files.
+#
+# GFED4.1s is still available at this location and we will use it.
+#
+# However, we note that some of the files (2015, 2017, 2018, 2019) are different to the versions previously released at https://www.geo.vu.nl/~gwerf/GFED/GFED4/. 
+#
+# Furthermore, 2017 is corrupted.
+#
+# For now, we will use the HTTPS versions up to 2023, and SFTP versions for 2024 and 2025.
 
 # %%
 import os

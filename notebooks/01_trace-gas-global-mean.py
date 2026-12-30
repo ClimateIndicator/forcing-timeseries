@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.17.0
+#       jupytext_version: 1.19.8
 #   kernelspec:
 #     display_name: Python 3 (ipykernel)
 #     language: python
@@ -230,6 +230,8 @@ df_noaa_update = pd.read_excel(
 df_noaa_update.drop(index=np.nan, inplace=True)
 df_noaa_update.index = (df_noaa_update.index-0.5).astype(int)  # the index provided by Lindsay is correct but we want to be consistent across datasets
 df_noaa_update[df_noaa_update=="nd"]=np.nan
+# the "nd" strings leave the columns as object dtype, which newer pandas refuses to assign into float columns
+df_noaa_update = df_noaa_update.astype(float)
 df_noaa_update.rename(columns={'H2402': 'H-2402'}, inplace=True)
 
 # mask out weird looking 2024 values

@@ -1,6 +1,10 @@
 # don't put jupyter files under version control with jupytext
 *.ipynb
 
+# keep the socrates source code out of this repo
+socrates*/
+socrates*.xz
+
 # OS junk
 .DS_Store
 
@@ -11,12 +15,13 @@ data/mls
 data/slcf_emissions/cams/*.nc
 data/slcf_emissions/ceds/v20250311
 data/slcf_emissions/merra
-data/era5
+data/ERA5
 data/slcf_emissions/gfed/
 data/solar
 
 # large output
 output/*.nc
+output/socrates_work
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
